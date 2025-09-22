@@ -8,7 +8,18 @@ import (
 
 // Пишите тесты в этом файле
 func TestGenerateRandomElements(t *testing.T) {
-	assert.Len(t, generateRandomElements(SIZE), SIZE)
+	testSuite := []struct {
+		size              int
+		returnedSliceSize int
+	}{
+		{-1, 0},
+		{0, 0},
+		{3, 3},
+	}
+
+	for _, testRecord := range testSuite {
+		assert.Len(t, generateRandomElements(testRecord.size), testRecord.returnedSliceSize)
+	}
 }
 
 func TestMaximum(t *testing.T) {
@@ -17,7 +28,7 @@ func TestMaximum(t *testing.T) {
 		maxElem int
 	}{
 		{
-			[]int{}, -1},
+			[]int{}, 0},
 		{
 			[]int{3}, 3},
 		{

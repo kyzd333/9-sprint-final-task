@@ -12,13 +12,10 @@ const (
 	CHUNKS = 8
 )
 
-var mu sync.Mutex
-
 // generateRandomElements generates random elements.
 func generateRandomElements(size int) []int {
-	// ваш код здесь
-	if size == 0 {
-		fmt.Println("size can't be zero")
+	if size <= 0 {
+		fmt.Println("size should be positive int")
 		return []int{}
 	}
 
@@ -35,7 +32,7 @@ func maximum(data []int) int {
 	switch len(data) {
 	case 0:
 		fmt.Println("can't find maximum in empty slice")
-		return -1
+		return 0
 	case 1:
 		return data[0]
 	}
@@ -51,33 +48,41 @@ func maximum(data []int) int {
 
 // maxChunks returns the maximum number of elements in a chunks.
 func maxChunks(data []int) int {
-	// ваш код здесь
 	dataLen := len(data)
 	switch dataLen {
 	case 0:
 		fmt.Println("can't find maximum in empty slice")
-		return -1
+		return 0
 	case 1:
 		return data[0]
 	}
 
-	chunkSize := dataLen / CHUNKS
-	// if chunkSize < 2 && (dataLen%CHUNKS) != 0 {
-	// 	fmt.Println("incorrect number of CHUNKS")
-	// 	return -1
-	// }
+	if dataLen%CHUNKS != 0 {
+		fmt.Printf(
+			"can't split %d-sized slice into %d equal chunks\n",
+			SIZE, CHUNKS)
+		return 0
+	}
+	chunkSize := dataLen / CHUNKS // В техническом задании написано, что надо делать именно так
 
 	chunksMaximums := make([]int, CHUNKS)
+
 	var wg sync.WaitGroup
 	wg.Add(CHUNKS)
-	for i := 0; i < dataLen; i += chunkSize {
-		go func() {
+	for i := range CHUNKS {
+		start := i * chunkSize
+		end := start + chunkSize
+
+		chunk := data[start:end]
+
+		go func(chunk []int, index int) {
 			defer wg.Done()
-			chunkMax := maximum(data[i : i+chunkSize])
-			mu.Lock() // ??? Алиса сказала что нужно синхронизировать, хотелось бы сделеать с помощьюю каналов
-			chunksMaximums = append(chunksMaximums, chunkMax)
-			mu.Unlock()
-		}()
+			chunkMax := maximum(chunk)
+			// тут слайс chunksMaximums изменяется из нескольких горутин
+			// я так и не понял, почему здесь не нужна синхронизация
+			// предположу, что изменять элементы с разными индексами в слайсе одновременно это потокобезопасно
+			chunksMaximums[index] = chunkMax
+		}(chunk, i)
 	}
 	wg.Wait()
 
@@ -86,11 +91,9 @@ func maxChunks(data []int) int {
 
 func main() {
 	fmt.Printf("Генерируем %d целых чисел\n", SIZE)
-	// ваш код здесь
 	randInts := generateRandomElements(SIZE)
 
 	fmt.Println("Ищем максимальное значение в один поток")
-	// ваш код здесь
 	start := time.Now()
 	max := maximum(randInts)
 	elapsed := time.Since(start).Microseconds()
@@ -98,7 +101,6 @@ func main() {
 	fmt.Printf("Максимальное значение элемента: %d\nВремя поиска: %d ms\n", max, elapsed)
 
 	fmt.Printf("Ищем максимальное значение в %d потоков\n", CHUNKS)
-	// ваш код здесь
 	start = time.Now()
 	maxChunks(randInts)
 	elapsed = time.Since(start).Microseconds()
