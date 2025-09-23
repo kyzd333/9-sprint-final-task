@@ -57,13 +57,7 @@ func maxChunks(data []int) int {
 		return data[0]
 	}
 
-	if dataLen%CHUNKS != 0 {
-		fmt.Printf(
-			"can't split %d-sized slice into %d equal chunks\n",
-			SIZE, CHUNKS)
-		return 0
-	}
-	chunkSize := dataLen / CHUNKS // В техническом задании написано, что надо делать именно так
+	chunkSize := dataLen / CHUNKS
 
 	chunksMaximums := make([]int, CHUNKS)
 
@@ -75,12 +69,13 @@ func maxChunks(data []int) int {
 
 		chunk := data[start:end]
 
+		if i == CHUNKS-1 {
+			chunk = data[start:]
+		}
+
 		go func(chunk []int, index int) {
 			defer wg.Done()
 			chunkMax := maximum(chunk)
-			// тут слайс chunksMaximums изменяется из нескольких горутин
-			// я так и не понял, почему здесь не нужна синхронизация
-			// предположу, что изменять элементы с разными индексами в слайсе одновременно это потокобезопасно
 			chunksMaximums[index] = chunkMax
 		}(chunk, i)
 	}
@@ -94,6 +89,7 @@ func main() {
 	randInts := generateRandomElements(SIZE)
 
 	fmt.Println("Ищем максимальное значение в один поток")
+
 	start := time.Now()
 	max := maximum(randInts)
 	elapsed := time.Since(start).Microseconds()
@@ -101,8 +97,9 @@ func main() {
 	fmt.Printf("Максимальное значение элемента: %d\nВремя поиска: %d ms\n", max, elapsed)
 
 	fmt.Printf("Ищем максимальное значение в %d потоков\n", CHUNKS)
+
 	start = time.Now()
-	maxChunks(randInts)
+	max = maxChunks(randInts)
 	elapsed = time.Since(start).Microseconds()
 
 	fmt.Printf("Максимальное значение элемента: %d\nВремя поиска: %d ms\n", max, elapsed)
